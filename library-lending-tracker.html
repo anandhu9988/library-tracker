@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Branch Library Lending Tracker</title>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Spline+Sans+Mono:wght@400;500&display=swap');
+
+    :root {
+        --paper: #f4ecd8;
+        --ink: #2b2620;
+        --rust: #b5562f;
+        --olive: #6b7a3f;
+        --gold: #c89b3c;
+        --line: #d8cdb4;
+        --card: #fbf6e9;
+        --muted: #8a7f6b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+        background: #efe6cf;
+        background-image: radial-gradient(circle at 20% 10%, rgba(200,155,60,0.08), transparent 40%),
+                          radial-gradient(circle at 80% 90%, rgba(107,122,63,0.08), transparent 40%);
+        color: #2b2620;
+        font-family: 'Spline Sans Mono', monospace;
+        padding: 28px 18px;
+        min-height: 100vh;
+    }
+
+    .wrap { max-width: 1180px; margin: 0 auto; }
+
+    header {
+        border: 2px solid #2b2620;
+        background: #fbf6e9;
+        padding: 26px 28px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        box-shadow: 7px 7px 0 #2b2620;
+        margin-bottom: 28px;
+    }
+
+    header h1 {
+        font-family: 'Fraunces', serif;
+        font-weight: 900;
+        font-size: 30px;
+        line-height: 1.05;
+        letter-spacing: -0.5px;
+    }
+
+    header .sub {
+        font-size: 12px;
+        color: #8a7f6b;
+        margin-top: 6px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    .btn {
+        cursor: pointer;
+        border: 2px solid #2b2620;
+        padding: 11px 18px;
+        font-family: 'Spline Sans Mono', monospace;
+        font-weight: 500;
+        font-size: 13px;
+        background: #c89b3c;
+        color: #2b2620;
+        transition: transform .12s, box-shadow .12s;
+        box-shadow: 3px 3px 0 #2b2620;
+    }
+    .btn:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 #2b2620; }
+    .btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #2b2620; }
+    .btn.out { background: #b5562f; color: #fbf6e9; }
+
+    /* stats strip */
+    .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 28px;
+    }
+    @media (max-width: 720px) { .stats { grid-template-columns: repeat(2,1fr); } }
+
+    .stat {
+        border: 2px solid #2b2620;
+        background: #fbf6e9;
+        padding: 16px 18px;
+    }
+    .stat .num { font-family:'Fraunces',serif; font-weight:900; font-size:32px; line-height:1; }
+    .stat .lbl { font-size:11px; color:#8a7f6b; text-transform:uppercase; letter-spacing:1px; margin-top:8px; }
+    .stat.accent { background:#6b7a3f; color:#fbf6e9; }
+    .stat.accent .lbl { color: #e4e8d2; }
+
+    .layout { display:grid; grid-template-columns: 340px 1fr; gap:28px; }
+    @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+
+    .panel {
+        border: 2px solid #2b2620;
+        background: #fbf6e9;
+        padding: 22px;
+        position: relative;
+        box-shadow: 6px 6px 0 #2b2620;
+        height: fit-content;
+    }
+
+    .panel h2, .table-wrap h2 {
+        font-family:'Fraunces',serif;
+        font-weight:600;
+        font-size:20px;
+        margin-bottom:16px;
+        padding-bottom:10px;
+        border-bottom: 2px dashed #d8cdb4;
+    }
+
+    .field { margin-bottom: 15px; }
+    .field label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#8a7f6b; margin-bottom:6px; }
+    .field input, .field select {
+        width:100%; padding:9px 11px; font-family:'Spline Sans Mono',monospace;
+        font-size:13px; border:2px solid #2b2620; background:#fff; color:#2b2620;
+    }
+    .field input:focus, .field select:focus { outline:none; background:#fffdf4; box-shadow:inset 0 0 0 2px #c89b3c; }
+
+    /* lock state */
+    .panel.locked form { opacity:.12; pointer-events:none; user-select:none; }
+    .lock {
+        position:absolute; inset:0; display:flex; flex-direction:column;
+        align-items:center; justify-content:center; text-align:center; gap:14px; padding:24px; z-index:5;
+    }
+    .lock .seal { font-family:'Fraunces',serif; font-weight:900; font-size:18px; }
+    .lock p { font-size:12px; color:#8a7f6b; max-width:220px; }
+
+    .table-wrap { border:2px solid #2b2620; background:#fbf6e9; padding:22px; box-shadow:6px 6px 0 #2b2620; overflow-x:auto; }
+
+    .search-bar { display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
+    .search-bar input, .search-bar select {
+        padding:9px 11px; border:2px solid #2b2620; background:#fff;
+        font-family:'Spline Sans Mono',monospace; font-size:13px; flex:1; min-width:140px;
+    }
+
+    table { width:100%; border-collapse:collapse; }
+    th, td { padding:12px 12px; text-align:left; border-bottom:1px solid #e3d9c0; font-size:13px; vertical-align:middle; }
+    th { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#8a7f6b; border-bottom:2px solid #2b2620; }
+    tr:hover td { background:#f6efdc; }
+
+    .title-cell { font-family:'Fraunces',serif; font-weight:600; font-size:15px; }
+    .branch { font-size:11px; color:#8a7f6b; display:block; margin-top:3px; }
+
+    .tag { display:inline-block; padding:3px 9px; font-size:11px; border:1.5px solid #2b2620; }
+    .tag.shelf { background:#dfe7c8; }
+    .tag.loan { background:#f0d3c3; }
+    .genre { display:inline-block; padding:2px 8px; font-size:11px; background:#ece4cf; border:1px solid #d8cdb4; }
+
+    .act-btn { cursor:pointer; border:2px solid #2b2620; padding:5px 11px; font-family:'Spline Sans Mono',monospace; font-size:11px; font-weight:500; }
+    .act-btn.check-out { background:#b5562f; color:#fbf6e9; }
+    .act-btn.check-in { background:#6b7a3f; color:#fbf6e9; }
+    .act-btn.del { background:transparent; color:#b5562f; border-color:#b5562f; margin-left:6px; }
+    .locked-txt { font-size:11px; color:#b9af98; font-style:italic; }
+
+    .empty { text-align:center; color:#b9af98; padding:30px; font-style:italic; }
+
+    /* modal */
+    .modal { display:none; position:fixed; inset:0; background:rgba(43,38,32,.55); z-index:100; align-items:center; justify-content:center; padding:18px; }
+    .modal .box { border:2px solid #2b2620; background:#fbf6e9; padding:26px; max-width:380px; width:100%; box-shadow:8px 8px 0 #2b2620; }
+    .modal h3 { font-family:'Fraunces',serif; font-weight:900; font-size:20px; margin-bottom:4px; }
+    .modal .x { float:right; cursor:pointer; font-size:22px; line-height:1; color:#8a7f6b; }
+    .hint { font-size:11px; color:#8a7f6b; margin:10px 0 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <header>
+        <div>
+            <h1>Branch Library<br>Lending Tracker</h1>
+            <div class="sub">Multi-Branch Circulation Desk · Course Project</div>
+        </div>
+        <button id="authBtn" class="btn" onclick="toggleAuth()">Librarian Sign In</button>
+    </header>
+
+    <div class="stats">
+        <div class="stat"><div class="num" id="sTotal">0</div><div class="lbl">Titles Tracked</div></div>
+        <div class="stat accent"><div class="num" id="sShelf">0</div><div class="lbl">On Shelf</div></div>
+        <div class="stat"><div class="num" id="sLoan">0</div><div class="lbl">On Loan</div></div>
+        <div class="stat"><div class="num" id="sBranch">0</div><div class="lbl">Branches</div></div>
+    </div>
+
+    <div class="layout">
+        <div class="panel" id="formPanel">
+            <div class="lock" id="lock">
+                <div class="seal">✦ Desk Locked ✦</div>
+                <p>Sign in as a branch librarian to add titles to the catalogue.</p>
+                <button class="btn" onclick="openModal()">Sign In</button>
+            </div>
+            <h2>Catalogue a Title</h2>
+            <form id="bookForm">
+                <div class="field">
+                    <label>Title</label>
+                    <input type="text" id="bTitle" required placeholder="e.g., The Left Hand of Darkness">
+                </div>
+                <div class="field">
+                    <label>Author</label>
+                    <input type="text" id="bAuthor" required placeholder="e.g., Ursula K. Le Guin">
+                </div>
+                <div class="field">
+                    <label>Branch</label>
+                    <select id="bBranch" required>
+                        <option>Central Library (Tērbatas iela 75)</option>
+                        <option>Riverside Branch (Krasta iela 28)</option>
+                        <option>Northgate Branch (Brīvības iela 410)</option>
+                        <option>Old Town Reading Room (Mazā Pils iela 3)</option>
+                        <option>Harbour Branch (Eksporta iela 11)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Genre</label>
+                    <select id="bGenre" required>
+                        <option>Fiction</option>
+                        <option>Science Fiction</option>
+                        <option>History</option>
+                        <option>Biography</option>
+                        <option>Children's</option>
+                        <option>Reference</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Copies</label>
+                    <input type="number" id="bCopies" min="1" value="1" required>
+                </div>
+                <button type="submit" class="btn out" style="width:100%; margin-top:4px;">Add to Catalogue</button>
+            </form>
+        </div>
+
+        <div class="table-wrap">
+            <h2>Circulation Catalogue</h2>
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="Search title or author…" oninput="render()">
+                <select id="branchFilter" onchange="render()">
+                    <option value="">All Branches</option>
+                    <option>Central Library (Tērbatas iela 75)</option>
+                    <option>Riverside Branch (Krasta iela 28)</option>
+                    <option>Northgate Branch (Brīvības iela 410)</option>
+                    <option>Old Town Reading Room (Mazā Pils iela 3)</option>
+                    <option>Harbour Branch (Eksporta iela 11)</option>
+                </select>
+                <select id="statusFilter" onchange="render()">
+                    <option value="">Any Status</option>
+                    <option value="shelf">On Shelf</option>
+                    <option value="loan">All On Loan</option>
+                </select>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Title · Branch</th>
+                        <th>Genre</th>
+                        <th>Available / Total</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="catBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="modal" class="modal">
+    <div class="box">
+        <span class="x" onclick="closeModal()">&times;</span>
+        <h3>Librarian Access</h3>
+        <p class="hint">Username is <b>librarian</b>; the password is your branch name from the list.</p>
+        <form id="loginForm">
+            <div class="field">
+                <label>Username</label>
+                <input type="text" id="logUser" required placeholder="librarian">
+            </div>
+            <div class="field">
+                <label>Branch (password)</label>
+                <select id="logPass" required>
+                    <option value="" disabled selected>— Select your branch —</option>
+                    <option>Central Library (Tērbatas iela 75)</option>
+                    <option>Riverside Branch (Krasta iela 28)</option>
+                    <option>Northgate Branch (Brīvības iela 410)</option>
+                    <option>Old Town Reading Room (Mazā Pils iela 3)</option>
+                    <option>Harbour Branch (Eksporta iela 11)</option>
+                </select>
+            </div>
+            <button type="submit" class="btn" style="width:100%;">Authorize</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    let isLibrarian = false;
+
+    const branches = [
+        "Central Library (Tērbatas iela 75)",
+        "Riverside Branch (Krasta iela 28)",
+        "Northgate Branch (Brīvības iela 410)",
+        "Old Town Reading Room (Mazā Pils iela 3)",
+        "Harbour Branch (Eksporta iela 11)"
+    ];
+
+    const defaultBooks = [
+        { id: 1, title: "The Left Hand of Darkness", author: "Ursula K. Le Guin", branch: branches[0], genre: "Science Fiction", total: 4, onLoan: 1 },
+        { id: 2, title: "A Short History of Nearly Everything", author: "Bill Bryson", branch: branches[1], genre: "History", total: 3, onLoan: 3 },
+        { id: 3, title: "The Snowy Day", author: "Ezra Jack Keats", branch: branches[2], genre: "Children's", total: 6, onLoan: 2 },
+        { id: 4, title: "Educated", author: "Tara Westover", branch: branches[3], genre: "Biography", total: 2, onLoan: 0 },
+        { id: 5, title: "The Oxford English Dictionary", author: "OUP", branch: branches[0], genre: "Reference", total: 1, onLoan: 0 },
+        { id: 6, title: "Klara and the Sun", author: "Kazuo Ishiguro", branch: branches[4], genre: "Fiction", total: 5, onLoan: 5 }
+    ];
+
+    let books = JSON.parse(localStorage.getItem('library_catalogue')) || defaultBooks;
+    let nextId = books.length ? Math.max(...books.map(b => b.id)) + 1 : 1;
+
+    function save() { localStorage.setItem('library_catalogue', JSON.stringify(books)); }
+
+    window.openModal = () => document.getElementById('modal').style.display = 'flex';
+    window.closeModal = () => { document.getElementById('modal').style.display = 'none'; document.getElementById('loginForm').reset(); };
+
+    window.toggleAuth = function() {
+        if (isLibrarian) { isLibrarian = false; applyAccess(); render(); }
+        else openModal();
+    };
+
+    function applyAccess() {
+        const panel = document.getElementById('formPanel');
+        const lock = document.getElementById('lock');
+        const btn = document.getElementById('authBtn');
+        if (isLibrarian) {
+            panel.classList.remove('locked'); lock.style.display = 'none';
+            btn.textContent = 'Sign Out'; btn.classList.add('out');
+        } else {
+            panel.classList.add('locked'); lock.style.display = 'flex';
+            btn.textContent = 'Librarian Sign In'; btn.classList.remove('out');
+        }
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const u = document.getElementById('logUser').value.trim().toLowerCase();
+        const p = document.getElementById('logPass').value;
+        if (u === 'librarian' && branches.includes(p)) {
+            isLibrarian = true; closeModal(); applyAccess(); render();
+        } else {
+            alert('Invalid credentials. Username is "librarian"; choose a branch as the password.');
+        }
+    });
+
+    document.getElementById('bookForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        if (!isLibrarian) return;
+        books.push({
+            id: nextId++,
+            title: document.getElementById('bTitle').value.trim(),
+            author: document.getElementById('bAuthor').value.trim(),
+            branch: document.getElementById('bBranch').value,
+            genre: document.getElementById('bGenre').value,
+            total: parseInt(document.getElementById('bCopies').value, 10),
+            onLoan: 0
+        });
+        save(); this.reset();
+        document.getElementById('bCopies').value = 1;
+        render();
+    });
+
+    window.checkOut = function(id) {
+        if (!isLibrarian) return;
+        const b = books.find(x => x.id === id);
+        if (b && b.onLoan < b.total) { b.onLoan++; save(); render(); }
+    };
+    window.checkIn = function(id) {
+        if (!isLibrarian) return;
+        const b = books.find(x => x.id === id);
+        if (b && b.onLoan > 0) { b.onLoan--; save(); render(); }
+    };
+    window.removeBook = function(id) {
+        if (!isLibrarian) return;
+        if (confirm('Remove this title from the catalogue?')) {
+            books = books.filter(x => x.id !== id); save(); render();
+        }
+    };
+
+    function updateStats() {
+        document.getElementById('sTotal').textContent = books.length;
+        const available = books.reduce((s, b) => s + (b.total - b.onLoan), 0);
+        const loaned = books.reduce((s, b) => s + b.onLoan, 0);
+        document.getElementById('sShelf').textContent = available;
+        document.getElementById('sLoan').textContent = loaned;
+        document.getElementById('sBranch').textContent = new Set(books.map(b => b.branch)).size;
+    }
+
+    function render() {
+        updateStats();
+        const tbody = document.getElementById('catBody');
+        const q = document.getElementById('searchInput').value.trim().toLowerCase();
+        const bf = document.getElementById('branchFilter').value;
+        const sf = document.getElementById('statusFilter').value;
+
+        let rows = books.filter(b => {
+            const matchQ = !q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q);
+            const matchB = !bf || b.branch === bf;
+            const avail = b.total - b.onLoan;
+            const matchS = !sf || (sf === 'shelf' ? avail > 0 : avail === 0);
+            return matchQ && matchB && matchS;
+        });
+
+        tbody.innerHTML = '';
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="5" class="empty">No titles match the current filters.</td></tr>';
+            return;
+        }
+
+        rows.forEach(b => {
+            const avail = b.total - b.onLoan;
+            const allOut = avail === 0;
+            let actions = '<span class="locked-txt">view only</span>';
+            if (isLibrarian) {
+                actions = `
+                    <button class="act-btn check-out" onclick="checkOut(${b.id})" ${allOut ? 'disabled style="opacity:.4;cursor:not-allowed;"' : ''}>Check Out</button>
+                    <button class="act-btn check-in" onclick="checkIn(${b.id})" ${b.onLoan === 0 ? 'disabled style="opacity:.4;cursor:not-allowed;"' : ''}>Check In</button>
+                    <button class="act-btn del" onclick="removeBook(${b.id})">Del</button>`;
+            }
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>
+                    <span class="title-cell">${b.title}</span>
+                    <span class="branch">${b.author} · ${b.branch}</span>
+                </td>
+                <td><span class="genre">${b.genre}</span></td>
+                <td><b>${avail}</b> / ${b.total}</td>
+                <td>${allOut ? '<span class="tag loan">All On Loan</span>' : '<span class="tag shelf">On Shelf</span>'}</td>
+                <td>${actions}</td>`;
+            tbody.appendChild(tr);
+        });
+    }
+
+    applyAccess();
+    render();
+</script>
+</body>
+</html>
